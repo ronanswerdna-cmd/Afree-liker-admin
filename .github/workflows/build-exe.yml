@@ -11,7 +11,25 @@ jobs:
           node-version: 24
       - run: npm install
       - run: npm run build
-      - run: npx electron-builder --win portable --config.directories.output=release
+      - name: Ensure electron-main.cjs exists
+        shell: pwsh
+        run: |
+          @'
+          const { app, BrowserWindow } = require("electron");
+          const path = require("path");
+          function createWindow() {
+            const win = new BrowserWindow({
+              width: 440,
+              height: 820,
+              title: "Afree Admin — Ratsimazafy Ronan Andrews",
+              autoHideMenuBar: true,
+            });
+            win.loadFile(path.join(__dirname, "dist/index.html"));
+          }
+          app.whenReady().then(createWindow);
+          app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
+          '@ | Set-Content -Path electron-main.cjs -Encoding UTF8
+      - run: npx electron-builder --win portable --publish never --config.directories.output=release
       - uses: actions/upload-artifact@v4
         with:
           name: Afree-Admin-Windows-EXE
