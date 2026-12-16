@@ -1,0 +1,22 @@
+name: Build Afree Admin EXE & Web
+on: [push]
+jobs:
+  build-win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: tar -xf admin.zip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install
+      - run: npm run build
+      - run: npx electron-builder --win portable --config.directories.output=release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Afree-Admin-Windows-EXE
+          path: release/*.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Afree-Admin-Web-iPhone
+          path: dist/
