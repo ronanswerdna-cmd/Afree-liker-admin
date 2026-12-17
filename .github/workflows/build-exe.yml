@@ -1,44 +1,32 @@
-name: Build Afree Admin EXE & Web
+name: Deploy Afree Admin Web
 on: [push]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
 jobs:
-  build-win:
-    runs-on: windows-latest
+  deploy-web:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Extract admin.zip
-        shell: pwsh
-        run: |
-          Move-Item -Path admin.zip -Destination ..\admin.zip -Force
-          Expand-Archive -Path ..\admin.zip -DestinationPath . -Force
+      - run: unzip -o admin.zip
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - run: npm install
       - run: npm run build
-      - name: Ensure electron-main.cjs exists
-        shell: pwsh
-        run: |
-          @'
-          const { app, BrowserWindow } = require("electron");
-          const path = require("path");
-          function createWindow() {
-            const win = new BrowserWindow({
-              width: 440,
-              height: 820,
-              title: "Afree Admin — Ratsimazafy Ronan Andrews",
-              autoHideMenuBar: true,
-            });
-            win.loadFile(path.join(__dirname, "dist/index.html"));
-          }
-          app.whenReady().then(createWindow);
-          app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
-          '@ | Set-Content -Path electron-main.cjs -Encoding UTF8
-      - run: npx electron-builder --win portable --publish never --config.directories.output=release
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-pages-artifact@v3
         with:
-          name: Afree-Admin-Windows-EXE
-          path: release/*.exe
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Afree-Admin-Web-iPhone
-          path: dist/
+          path: dist
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
