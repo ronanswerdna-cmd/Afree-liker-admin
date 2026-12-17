@@ -5,7 +5,11 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - run: tar -xf admin.zip
+      - name: Extract admin.zip
+        shell: pwsh
+        run: |
+          Move-Item -Path admin.zip -Destination ..\admin.zip -Force
+          Expand-Archive -Path ..\admin.zip -DestinationPath . -Force
       - uses: actions/setup-node@v4
         with:
           node-version: 24
